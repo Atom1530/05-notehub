@@ -1,6 +1,6 @@
 // src/services/noteService.ts
 import axios, { type AxiosInstance } from "axios";
-import type { Note, NotesResponse, NoteTag } from "../types/note";
+import type { Note, NoteCreateInput} from "../types/note";
 
 const NOTEHUB_TOKEN = import.meta.env.VITE_NOTEHUB_TOKEN as string;
 
@@ -9,11 +9,15 @@ const api: AxiosInstance = axios.create({
   headers: { Authorization: `Bearer ${NOTEHUB_TOKEN}` },
 });
 
-export interface CreateNoteInput {
-  title: string;
-  content: string;
-  tag: NoteTag;
+interface NotesResponse {
+  notes: Note[];
+  totalPages: number;
 }
+
+interface NoteWithUser extends Note {
+  userId: string;
+}
+
 
 // запит для отримання колекції нотаток
 export async function fetchNotes(search: string, page: number): Promise<NotesResponse> {
@@ -23,12 +27,13 @@ export async function fetchNotes(search: string, page: number): Promise<NotesRes
 }
 
 // запит для створення нової нотатки
-export async function createNote(input: CreateNoteInput): Promise<Note> {
+export async function createNote(input: NoteCreateInput): Promise<Note> {
   const { data } = await api.post<Note>("/api/notes", input);
   return data;
 }
 
 //запит для видалення нотатки
-export async function deleteNote(id: string): Promise<void> {
-  await api.delete(`/api/notes/${id}`);
+export async function deleteNote(id: string): Promise<NoteWithUser> {
+  const { data } = await api.delete<NoteWithUser>(`/api/notes/${id}`);
+  return data;
 }

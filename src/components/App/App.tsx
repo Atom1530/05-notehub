@@ -1,15 +1,9 @@
 import { useState, useEffect } from "react";
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  // keepPreviousData,
-} from "@tanstack/react-query";
-import ReactPaginate from "react-paginate";
+import { useQuery, keepPreviousData } from "@tanstack/react-query"; // ← добавили keepPreviousData
 import { useDebouncedCallback } from "use-debounce";
 import { Toaster, toast } from "react-hot-toast";
 
-import { fetchNotes, deleteNote, createNote } from "../../services/noteService";
+import { fetchNotes } from "../../services/noteService";
 import NoteList from "../NoteList/NoteList";
 import SearchBox from "../SearchBox/SearchBox";
 import Modal from "../Modal/Modal";
@@ -18,11 +12,9 @@ import Loader from "../Loader/Loader";
 import ErrorMessage from "../ErrorMessage/ErrorMessage";
 
 import css from "./App.module.css";
-import cssP from "../Pagination/Pagination.module.css";
+import Pagination from "../Pagination/Pagination";
 
 export default function App() {
-  const qc = useQueryClient();
-
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [isOpen, setIsOpen] = useState(false);
@@ -32,38 +24,25 @@ export default function App() {
     setPage(1);
   }, 400);
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, isFetching } = useQuery({
     queryKey: ["notes", search, page],
     queryFn: () => fetchNotes(search, page),
-    // placeholderData: keepPreviousData,
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: deleteNote,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["notes"] });
-      toast.success("Note deleted");
-    },
-    onError: () => toast.error("Delete failed"),
-  });
-
-  const createMut = useMutation({
-    mutationFn: createNote,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["notes"] });
-      setIsOpen(false);
-      toast.success("Note created");
-    },
-    onError: () => toast.error("Failed to create note"),
+    placeholderData: keepPreviousData,
   });
 
   const { notes = [], totalPages = 0 } = data ?? {};
 
   useEffect(() => {
-    if (!isLoading && !isError && search.trim() && notes.length === 0) {
+    if (
+      !isLoading &&
+      !isError &&
+      !isFetching &&
+      search.trim() &&
+      notes.length === 0
+    ) {
       toast.error("No notes found for your request.");
     }
-  }, [search, isLoading, isError, notes.length]);
+  }, [search, isLoading, isError, isFetching, notes.length]);
 
   return (
     <div className={css.app}>
@@ -73,16 +52,10 @@ export default function App() {
         <SearchBox onSubmit={handleSearch} searchedQuery={search} />
 
         {totalPages > 1 && (
-          <ReactPaginate
-            breakLabel="..."
-            nextLabel=">"
-            previousLabel="<"
-            onPageChange={({ selected }) => setPage(selected + 1)}
-            pageRangeDisplayed={3}
+          <Pagination
             pageCount={totalPages}
-            containerClassName={cssP.pagination}
-            activeClassName={cssP.active}
-            forcePage={page - 1}
+            currentPage={page}
+            onPageChange={(p) => setPage(p)}
           />
         )}
 
@@ -94,20 +67,22 @@ export default function App() {
       {isLoading && <Loader />}
       {isError && <ErrorMessage />}
 
-      {!isLoading && !isError && notes.length === 0 && (
+      {!isLoading && isFetching && (
+        <div
+          className={css.thinProgress}
+          aria-hidden={!(!isLoading && isFetching)}
+        />
+      )}
+
+      {!isLoading && !isError && !isFetching && notes.length === 0 && (
         <p className={css.status}>No notes found.</p>
       )}
 
-      {notes.length > 0 && (
-        <NoteList notes={notes} onDelete={(id) => deleteMut.mutate(id)} />
-      )}
+      {notes.length > 0 && <NoteList notes={notes} />}
 
       {isOpen && (
         <Modal onClose={() => setIsOpen(false)}>
-          <NoteForm
-            onCancel={() => setIsOpen(false)}
-            onSubmit={(values) => createMut.mutate(values)}
-          />
+          <NoteForm onCancel={() => setIsOpen(false)} />
         </Modal>
       )}
     </div>

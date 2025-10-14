@@ -1,11 +1,13 @@
 import css from "./NoteForm.module.css";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
-import type { CreateNoteInput } from "../../services/noteService";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-hot-toast";
+import { createNote } from "../../services/noteService";
+import type { NoteCreateInput } from "../../types/note";
 
-interface Props {
+interface NoteFormProps {
   onCancel: () => void;
-  onSubmit: (values: CreateNoteInput) => void;
 }
 
 const schema = Yup.object({
@@ -16,12 +18,26 @@ const schema = Yup.object({
     .required("Required"),
 });
 
-export default function NoteForm({ onCancel, onSubmit }: Props) {
+export default function NoteForm({ onCancel }: NoteFormProps) {
+  const qc = useQueryClient();
+
+  const createMut = useMutation({
+    mutationFn: (values: NoteCreateInput) => createNote(values),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["notes"] });
+      toast.success("Note created");
+      onCancel();
+    },
+    onError: () => toast.error("Failed to create note"),
+  });
+
   return (
-    <Formik
+    <Formik<NoteCreateInput>
       initialValues={{ title: "", content: "", tag: "Todo" }}
       validationSchema={schema}
-      onSubmit={onSubmit}
+      onSubmit={(values) => {
+        createMut.mutate(values);
+      }}
     >
       <Form className={css.form}>
         <div className={css.formGroup}>
@@ -58,8 +74,12 @@ export default function NoteForm({ onCancel, onSubmit }: Props) {
           <button type="button" className={css.cancelButton} onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" className={css.submitButton}>
-            Create note
+          <button
+            type="submit"
+            className={css.submitButton}
+            disabled={createMut.isPending}
+          >
+            {createMut.isPending ? "Creating..." : "Create note"}
           </button>
         </div>
       </Form>

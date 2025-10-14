@@ -19,7 +19,9 @@ export default function Modal({ children, onClose }: ModalProps) {
       className={css.backdrop}
       role="dialog"
       aria-modal="true"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e: React.MouseEvent<HTMLDivElement>) =>
+        e.target === e.currentTarget && onClose()
+      }
     >
       <div className={css.modal}>{children}</div>
     </div>,
