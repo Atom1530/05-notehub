@@ -1,19 +1,19 @@
 import css from "./SearchBox.module.css";
 
 interface SearchBoxProps {
-  onSubmit: (value: string) => void;
-  searchedQuery: string;
+  onChange: (value: string) => void;
+  defaultValue: string;
 }
 
-export default function SearchBox({ onSubmit, searchedQuery }: SearchBoxProps) {
+export default function SearchBox({ onChange, defaultValue }: SearchBoxProps) {
   return (
     <input
       className={css.input}
       type="text"
-      defaultValue={searchedQuery}
+      defaultValue={defaultValue}
       placeholder="Search notes"
       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-        onSubmit(e.target.value)
+        onChange(e.target.value)
       }
     />
   );

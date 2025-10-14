@@ -49,7 +49,7 @@ export default function App() {
       <Toaster position="top-center" />
 
       <header className={css.toolbar}>
-        <SearchBox onSubmit={handleSearch} searchedQuery={search} />
+        <SearchBox onChange={handleSearch} defaultValue={search} />
 
         {totalPages > 1 && (
           <Pagination
